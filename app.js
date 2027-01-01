@@ -54,17 +54,25 @@ const models = [
   name: 'iPhone ' + gen + ['', ' Pro', ' Pro Max'][version],
   slug: gen + ['', '-pro', '-pro-max'][version],
 }));
-const devices = models.map((m) => ({ name: m.name, ppi: 460, x: m.x, y: m.y }));
-devices.push({ name: 'MacBook Air 13,6″', ppi: 224, x: 2560, y: 1664 });
+const devices = screenProfiles.map(([group, name, x, y, ppi, hints]) => ({
+  group,
+  name,
+  x,
+  y,
+  ppi,
+  ...hints,
+}));
 const deviceSelect = $('device');
-devices.forEach((v, i) => deviceSelect.add(new Option(v.name, i)));
+const searchBox = $('search');
 const fmt = (n, min = 0) =>
   n.toLocaleString('ru-RU', { minimumFractionDigits: min, maximumFractionDigits: 2 });
 const mm = (n) => fmt(n, 1) + ' мм';
 const px = (n) => n + 'px';
-const root = document.documentElement;
 const mobile = matchMedia('(max-width:820px)');
+const isPad =
+  /iPad/.test(navigator.userAgent) || (/Mac/.test(navigator.platform) && navigator.maxTouchPoints > 0);
 const isIOS = /iPhone|iPod/.test(navigator.userAgent);
+const isAndroid = /Android/i.test(navigator.userAgent) || navigator.userAgentData?.platform === 'Android';
 const isMac = /Mac/.test(navigator.platform) && !navigator.maxTouchPoints;
 const cardMM = 53.98;
 const dpr = () => window.devicePixelRatio || 1;
@@ -72,26 +80,105 @@ const zoom = () => window.visualViewport?.scale || 1;
 const longSide = () => Math.max(screen.width, screen.height);
 const shortSide = () => Math.min(screen.width, screen.height);
 const screenID = () => 'iscale.1.' + longSide() + 'x' + shortSide();
-function guessDevice() {
-  if (isIOS) {
-    const index = devices.findIndex((v) => shortSide() === v.x / 3 && longSide() === v.y / 3);
-    if (index !== -1) return index;
+const normalize = (s) => s.toLowerCase().replace(/[^a-zа-яё0-9+]/g, '');
+const byName = (name) => devices.findIndex((d) => d.name === name);
+const panelID = (v) => [v.x, v.y, v.ppi].join('/');
+const androidIDs = new Map();
+for (const [i, d] of devices.entries()) {
+  if (!d.codes) continue;
+  for (const s of [d.name, d.alias, ...d.codes]) {
+    const id = normalize(s);
+    if (androidIDs.has(id) && androidIDs.get(id) !== i) androidIDs.set(id, -1);
+    else androidIDs.set(id, i);
   }
-  if (
-    isMac &&
-    ['1470x956', '1280x832', '1710x1112', '1140x740', '1024x666'].includes(screen.width + 'x' + screen.height)
-  )
-    return devices.length - 1;
-  return -1;
 }
+function androidIndex(name) {
+  const cleaned = name
+    .replace(/\s+Build\/.*/i, '')
+    .replace(/\/DSN?$/i, '')
+    .trim();
+  return androidIDs.get(normalize(cleaned)) ?? -1;
+}
+let androidDevice = -1;
+if (isAndroid) {
+  // Older Android browsers carry a model or product code in the platform string.
+  for (const part of navigator.userAgent.split(/[;()]/)) {
+    const index = androidIndex(part);
+    if (index >= 0) {
+      androidDevice = index;
+      break;
+    }
+  }
+}
+function matchingDevices() {
+  const logical = shortSide() + 'x' + longSide();
+  const macMode = longSide() + 'x' + shortSide();
+  const family = isAndroid ? 'Android' : isIOS ? 'iPhone' : isPad ? 'iPad' : isMac ? 'MacBook' : '';
+  return devices.flatMap((d, i) => {
+    if (family === 'Android') {
+      if (androidDevice >= 0) return androidDevice === i ? [i] : [];
+      // Rounded CSS pixels can differ by one or two panel pixels.
+      if (d.codes && Math.abs(shortSide() * dpr() - d.x) <= 3 && Math.abs(longSide() * dpr() - d.y) <= 4)
+        return [i];
+      return [];
+    }
+    if (d.group !== family) return [];
+    if (family === 'MacBook') {
+      if (dpr() >= 1.5 !== (d.ratio === 2)) return [];
+      return d.modes.includes(macMode) ? [i] : [];
+    }
+    return Math.abs(d.ratio - dpr()) < 0.05 && d.modes.includes(logical) ? [i] : [];
+  });
+}
+const panelLink = () => new URL(location.href).searchParams.get('screen');
 function getCalibration() {
+  // A direct link previews a display without overwriting saved calibration.
+  if (panelLink() === 'poco-f4-5g') {
+    const device = byName('POCO F4 5G');
+    return { mode: 'link', device, ppi: devices[device].ppi, ratio: dpr() };
+  }
   try {
     const stored = JSON.parse(localStorage.getItem(screenID()));
-    if (stored?.ppi > 0 && Number.isFinite(stored.ppi)) return stored;
+    if (stored?.mode === 'device') {
+      // Versions before the searchable catalog saved one of 12 numeric indices.
+      const previous = stored.device === 11 ? 'MacBook Air 13,6″' : models[stored.device]?.name;
+      const device = byName(stored.name ?? previous);
+      if (device >= 0) return { ...stored, device, ppi: devices[device].ppi };
+    } else if (['ppi', 'card'].includes(stored?.mode) && stored.ppi > 0 && Number.isFinite(stored.ppi)) {
+      return stored;
+    }
   } catch {}
-  const device = guessDevice();
-  if (device !== -1) return { mode: 'auto', device, ppi: devices[device].ppi, ratio: dpr() };
-  return { mode: 'guess', ppi: 96 * (isIOS ? 3 : Math.max(1, Math.round(dpr()))), ratio: dpr() };
+  const matches = matchingDevices();
+  const panels = new Set(matches.map((i) => panelID(devices[i])));
+  // A generic Android resolution can also belong to a phone outside the catalog.
+  if (panels.size === 1 && (!isAndroid || androidDevice >= 0)) {
+    const device = matches[0];
+    return { mode: 'auto', device, ppi: devices[device].ppi, ratio: dpr(), shared: matches.length > 1 };
+  }
+  const estimate =
+    matches.length && (isAndroid || isIOS || isPad)
+      ? Math.round(matches.reduce((sum, i) => sum + devices[i].ppi, 0) / matches.length)
+      : Math.round((isAndroid || isIOS ? 155 : 96) * dpr());
+  return { mode: 'guess', ppi: estimate, ratio: dpr(), ambiguous: matches.length > 0 };
+}
+async function requestAndroidModel() {
+  if (!isAndroid || androidDevice >= 0 || !navigator.userAgentData?.getHighEntropyValues) return;
+  try {
+    const { model } = await navigator.userAgentData.getHighEntropyValues(['model']);
+    if (!model) return;
+    const candidate = androidIndex(model);
+    if (candidate < 0) return;
+    androidDevice = candidate;
+    if (calibration.mode !== 'guess') return;
+    calibration = getCalibration();
+    if ($('setup').open && !searchBox.value && !deviceSelect.value) {
+      populateDevices(calibration.device);
+      updateProfile();
+    }
+    render();
+  } catch {
+    // Model hints are optional. Manual selection and card calibration remain available.
+  }
 }
 // Physical PPI / (physical pixels per CSS pixel) = CSS pixels per inch.
 // In scaled display modes the OS composes the browser into an intermediate buffer.
@@ -99,7 +186,9 @@ function effectivePPI(c) {
   let density = c.ppi;
   if (c.device != null) {
     const panel = devices[c.device];
-    density *= (longSide() / Math.max(panel.x, panel.y)) * c.ratio;
+    // On Android the reported height may omit the navigation bar.
+    const screenScale = panel.codes ? shortSide() / panel.x : longSide() / Math.max(panel.x, panel.y);
+    density *= screenScale * c.ratio;
   } else if (c.native) {
     density *= (c.cssWidth / c.native) * c.ratio;
   }
@@ -109,6 +198,12 @@ function cssPerMM() {
   return effectivePPI(calibration) / (25.4 * dpr() * zoom());
 }
 function setCalibration(c) {
+  if (panelLink()) {
+    const url = new URL(location.href);
+    url.searchParams.delete('screen');
+    history.replaceState(null, '', url);
+  }
+  if (c?.mode === 'device') c.name = devices[c.device].name;
   try {
     if (c) localStorage.setItem(screenID(), JSON.stringify(c));
     else localStorage.removeItem(screenID());
@@ -151,14 +246,19 @@ function render() {
     auto = c.mode === 'auto';
   $('density').textContent = (guess ? '≈ ' : '') + Math.round(c.ppi) + ' PPI';
   $('info').textContent = guess
-    ? 'Плотность определена примерно. Проверьте масштаб по карте.'
+    ? c.ambiguous
+      ? 'Уточните модель для точного масштаба.'
+      : 'Выберите устройство или проверьте масштаб по карте.'
     : c.mode === 'card'
       ? 'Масштаб настроен по банковской карте.'
       : auto
-        ? (isIOS ? 'iPhone' : devices[c.device].name) + ' · Автоопределение'
-        : c.mode === 'device'
+        ? displayLabel(c) + ' · Автоопределение'
+        : ['device', 'link'].includes(c.mode)
           ? devices[c.device].name
           : 'Плотность задана вручную.';
+  $('mobilePpi').textContent = guess
+    ? 'Уточнить модель'
+    : Math.round(c.ppi) + ' PPI' + (auto ? ' · Авто' : '');
   $('scale').title = $('info').textContent + ' Настроить масштаб';
   layout();
 }
@@ -301,6 +401,7 @@ function notify(msg) {
 }
 $('share').onclick = async () => {
   const url = new URL(location.href);
+  url.searchParams.delete('screen');
   url.hash = model.slug;
   try {
     if (mobile.matches && navigator.share)
@@ -333,11 +434,99 @@ function chooseMode(i) {
   }
 }
 group('modes', chooseMode);
-function updateProfile() {
-  const v = devices[+deviceSelect.value];
-  $('profile').textContent = v.x + ' × ' + v.y + ' пикселей · ' + v.ppi + ' PPI';
+function displayLabel(c) {
+  const v = devices[c.device];
+  if (c.mode === 'auto' && c.shared) return v.group + ' · ' + v.x + ' × ' + v.y;
+  return v?.name || '';
 }
-deviceSelect.onchange = updateProfile;
+function populateDevices(selected) {
+  const query = searchBox.value.trim().split(/\s+/).map(normalize).filter(Boolean);
+  const matches = matchingDevices();
+  const groups = new Map();
+  let count = 0,
+    last;
+  const add = (group, label, value) => {
+    if (!groups.has(group)) {
+      const section = document.createElement('optgroup');
+      section.label = group;
+      groups.set(group, section);
+    }
+    groups.get(group).append(new Option(label, value));
+  };
+  const common = calibration.shared && !query.length;
+  if (common) add('Определён экран', displayLabel(calibration), 'shared');
+  const candidates = devices
+    .map((d, i) => ({ d, i }))
+    .filter(({ d }) => {
+      const tokens = [d.name, d.keywords || '', ...(d.codes || []), d.alias || ''].map(normalize);
+      return query.every((q) => tokens.some((s) => s.includes(q)));
+    });
+  if (query.length) candidates.sort((a, b) => Number(matches.includes(b.i)) - Number(matches.includes(a.i)));
+  if (matches.length)
+    groups.set(
+      'Подходящие модели',
+      Object.assign(document.createElement('optgroup'), { label: 'Подходящие модели' }),
+    );
+  for (const { d, i } of candidates) {
+    add(matches.includes(i) ? 'Подходящие модели' : d.group, d.name, i);
+    count++;
+    last = i;
+  }
+  deviceSelect.replaceChildren(
+    new Option(count ? 'Выберите модель' : 'Совпадений нет', ''),
+    ...[...groups.values()].filter((g) => g.childElementCount),
+  );
+  deviceSelect.value = common ? 'shared' : String(selected ?? (count === 1 ? last : ''));
+  if (deviceSelect.selectedIndex < 0) deviceSelect.selectedIndex = 0;
+  const results = $('results');
+  results.replaceChildren();
+  results.hidden = !query.length || !count;
+  if (query.length)
+    for (const { d, i } of candidates.slice(0, 5)) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = d.name;
+      const density = document.createElement('span');
+      density.textContent = d.ppi + ' PPI';
+      button.append(density);
+      button.onclick = () => {
+        searchBox.value = '';
+        populateDevices(i);
+        deviceSelect.value = String(i);
+        updateProfile();
+      };
+      results.append(button);
+    }
+}
+function updateProfile() {
+  const shared = deviceSelect.value === 'shared';
+  const v = shared
+    ? devices[calibration.device]
+    : deviceSelect.value === ''
+      ? null
+      : devices[+deviceSelect.value];
+  $('profile').textContent = v
+    ? v.x + ' × ' + v.y + ' пикселей · ' + v.ppi + ' PPI'
+    : deviceSelect.options.length === 1
+      ? 'Попробуйте другое название или настройте экран по карте.'
+      : 'Выберите устройство, на котором открыт сайт.';
+  $('detected').textContent =
+    calibration.mode === 'auto'
+      ? 'Автоматически определён экран · ' + displayLabel(calibration) + ' · ' + calibration.ppi + ' PPI'
+      : calibration.mode === 'link'
+        ? 'Профиль по ссылке · ' + displayLabel(calibration)
+        : calibration.ambiguous
+          ? 'Уточните модель. Подходящие устройства показаны в начале списка.'
+          : 'Для точного размера установите масштаб страницы 100%.';
+}
+deviceSelect.onchange = () => {
+  $('results').hidden = true;
+  updateProfile();
+};
+searchBox.oninput = () => {
+  populateDevices();
+  updateProfile();
+};
 function resizeCard() {
   $('card').style.width = px(+$('range').value / zoom());
   const view = $('card').parentElement;
@@ -357,7 +546,8 @@ document.querySelectorAll('[data-setup]').forEach(
     (button.onclick = () => {
       $('guide').close();
       const c = calibration;
-      deviceSelect.value = c.device ?? (guessDevice() >= 0 ? guessDevice() : 7);
+      searchBox.value = '';
+      populateDevices(c.device);
       updateProfile();
       $('ppi').value = Math.round(c.ppi * 100) / 100;
       $('native').value =
@@ -369,7 +559,7 @@ document.querySelectorAll('[data-setup]').forEach(
           : '');
       $('range').max = 580;
       $('range').value = cssPerMM() * cardMM * zoom();
-      chooseMode(c.mode === 'ppi' ? 2 : c.mode === 'device' ? 1 : 0);
+      chooseMode(c.mode === 'ppi' ? 2 : c.mode === 'card' ? 0 : 1);
       $('setup').showModal();
       if (mode === 0)
         $('range').max = Math.max(150, Math.floor($('card').parentElement.clientWidth * zoom()) - 4);
@@ -381,6 +571,11 @@ $('settings').onsubmit = (e) => {
   const ratio = dpr();
   if (mode === 0) setCalibration({ mode: 'card', ppi: (+$('range').value * 25.4 * ratio) / cardMM, ratio });
   if (mode === 1) {
+    if (deviceSelect.value === 'shared') {
+      $('setup').close();
+      return;
+    }
+    if (!deviceSelect.value) return;
     const device = +deviceSelect.value;
     setCalibration({ mode: 'device', device, ppi: devices[device].ppi, ratio });
   }
@@ -415,3 +610,5 @@ mobile.addEventListener('change', () => picker(false));
 const today = new Date().toLocaleDateString('ru-RU', { weekday: 'long', day: 'numeric', month: 'long' });
 $('date').textContent = today.charAt(0).toUpperCase() + today.slice(1);
 render();
+
+requestAndroidModel();

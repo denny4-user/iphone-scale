@@ -9,9 +9,10 @@
       content="Примерьте iPhone 15, 16, 17 и 18 Pro на экране в масштабе 1:1. Укажите PPI или настройте размер по банковской карте."
     />
     <link rel="icon" href="logo.svg" />
-    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="style.css?v=2" />
     <link rel="preload" href="alpine.jpg" as="image" />
-    <script src="app.js" defer></script>
+    <script src="screens.js?v=2" defer></script>
+    <script src="app.js?v=2" defer></script>
   </head>
   <body>
     <header>
@@ -26,7 +27,9 @@
     <main>
       <div class="mobile">
         <button id="choose"><span id="current"></span><i data-i="down"></i></button>
-        <button data-setup><i data-i="tune"></i>Мой экран</button>
+        <button data-setup>
+          <i data-i="tune"></i><span>Мой экран<small id="mobilePpi"></small></span>
+        </button>
       </div>
       <aside id="panel" aria-label="Выбор iPhone">
         <div class="choices">
@@ -188,8 +191,17 @@
           </div>
         </section>
         <section id="byDevice" hidden>
-          <p>Выберите устройство, на котором открыт сайт. Установите обычный масштаб страницы (100%).</p>
-          <label>Ваше устройство<select id="device"></select></label>
+          <p id="detected"></p>
+          <label for="search">Поиск устройства</label>
+          <input
+            type="search"
+            id="search"
+            placeholder="Название или код модели"
+            autocomplete="off"
+            spellcheck="false"
+          />
+          <div id="results" hidden></div>
+          <label>Модель устройства<select id="device" required></select></label>
           <p id="profile"></p>
         </section>
         <section id="byPpi" hidden>
@@ -230,8 +242,9 @@
       </div>
       <h3>Настройте экран</h3>
       <p>
-        Браузер не всегда сообщает физический размер дисплея. Для точного масштаба 1:1 выберите своё
-        устройство или откалибруйте экран по карте. На большом экране можно сверить отрезок 5 см с линейкой.
+        Сайт проверяет размер экрана, а на Android также код модели, если браузер его сообщает. Проверка
+        выполняется на устройстве. Для точного масштаба 1:1 выберите своё устройство или откалибруйте экран по
+        карте. На большом экране можно сверить отрезок 5 см с линейкой.
       </p>
       <h3>Выберите iPhone</h3>
       <p>
