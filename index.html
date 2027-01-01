@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>iScale — iPhone в натуральную величину</title>
+    <meta
+      name="description"
+      content="Примерьте iPhone 15, 16, 17 и 18 Pro на экране в масштабе 1:1. Укажите PPI или настройте размер по банковской карте."
+    />
+    <link rel="icon" href="logo.svg" />
+    <link rel="stylesheet" href="style.css" />
+    <link rel="preload" href="alpine.jpg" as="image" />
+    <script src="app.js" defer></script>
+  </head>
+  <body>
+    <header>
+      <div class="brand"><img src="logo.svg" width="34" height="34" alt="" />iScale</div>
+      <nav>
+        <button id="help" aria-label="Как это работает">
+          <i data-i="help"></i><span>Как это работает</span>
+        </button>
+        <button id="share" aria-label="Поделиться"><i data-i="share"></i><span>Поделиться</span></button>
+      </nav>
+    </header>
+    <main>
+      <div class="mobile">
+        <button id="choose"><span id="current"></span><i data-i="down"></i></button>
+        <button data-setup><i data-i="tune"></i>Мой экран</button>
+      </div>
+      <aside id="panel" aria-label="Выбор iPhone">
+        <div class="choices">
+          <div class="title">
+            <h1 id="name">iPhone 17 Pro</h1>
+            <button class="close" id="hide" aria-label="Закрыть"><i data-i="close"></i></button>
+          </div>
+          <div class="field">
+            <div class="label">Серия</div>
+            <div id="series" class="segments" role="group" aria-label="Серия iPhone">
+              <button>15</button><button>16</button><button>17</button><button>18</button>
+            </div>
+          </div>
+          <div class="field">
+            <div class="label">Модель</div>
+            <div id="variant" class="segments" role="group" aria-label="Модель iPhone">
+              <button>Базовая</button><button>Pro</button><button>Pro Max</button>
+            </div>
+            <div id="missing" hidden>Apple пока не опубликовала размеры базового iPhone 18.</div>
+          </div>
+          <dl>
+            <div>
+              <dt><i data-i="width"></i>Ширина</dt>
+              <dd id="width"></dd>
+            </div>
+            <div>
+              <dt><i data-i="height"></i>Высота</dt>
+              <dd id="height"></dd>
+            </div>
+            <div>
+              <dt><i data-i="depth"></i>Толщина</dt>
+              <dd id="depth"></dd>
+            </div>
+            <div>
+              <dt><i data-i="diagonal"></i>Диагональ</dt>
+              <dd id="diagonal"></dd>
+            </div>
+            <div>
+              <dt><i data-i="weight"></i>Вес</dt>
+              <dd id="weight"></dd>
+            </div>
+          </dl>
+          <button class="primary" id="done">Показать на экране</button>
+        </div>
+        <section class="screen-info">
+          <div><i data-i="monitor"></i><strong>Мой экран</strong><span id="density"></span></div>
+          <p id="info"></p>
+          <button class="primary" data-setup><i data-i="tune"></i>Настроить масштаб</button>
+        </section>
+      </aside>
+      <div id="shade"></div>
+      <section class="canvas" aria-label="Размер iPhone на экране">
+        <div class="tools">
+          <button id="scale" data-setup>
+            <i data-i="scale"></i><strong id="ratio"></strong><span id="status"></span>
+          </button>
+          <button id="fit" hidden>Вписать</button>
+          <div class="toolbar">
+            <button
+              id="measure"
+              aria-label="Размеры корпуса"
+              title="Показать или скрыть размеры"
+              aria-pressed="true"
+            >
+              <i data-i="ruler"></i>
+            </button>
+            <button id="rotate" aria-label="Повернуть телефон" title="Повернуть телефон">
+              <i data-i="rotate"></i>
+            </button>
+            <button id="expand" aria-label="Развернуть" title="Развернуть"><i data-i="expand"></i></button>
+          </div>
+        </div>
+        <div id="scroll" tabindex="0" aria-label="Просмотр телефона">
+          <div class="surface">
+            <div id="frame">
+              <div class="dimension wide"><span id="horizontal"></span></div>
+              <div class="dimension tall"><span id="vertical"></span></div>
+              <div id="phone" role="img" aria-label="Вид спереди">
+                <b class="key action"></b><b class="key up"></b><b class="key minus"></b
+                ><b class="key power"></b><b class="key capture"></b>
+                <div class="glass">
+                  <div class="wall">
+                    <div class="island"></div>
+                    <svg class="statusbar" viewBox="0 0 77 14" fill="white">
+                      <rect y="8" width="3.5" height="5" rx="1" />
+                      <rect x="5" y="6" width="3.5" height="7" rx="1" />
+                      <rect x="10" y="3" width="3.5" height="10" rx="1" />
+                      <rect x="15" y=".5" width="3.5" height="12.5" rx="1" />
+                      <path
+                        d="M24 4a14 14 0 0 1 19 0l-2.2 2.2a10.7 10.7 0 0 0-14.6 0zm3.6 3.6a8.6 8.6 0 0 1 11.8 0L37.2 10a5.7 5.7 0 0 0-7.4 0zM31 11.1a3.7 3.7 0 0 1 5 0l-2.5 2.6z"
+                      />
+                      <rect
+                        x="49"
+                        y="1"
+                        width="24"
+                        height="12"
+                        rx="3"
+                        stroke="white"
+                        opacity=".65"
+                        fill="none"
+                      />
+                      <rect x="50.7" y="2.7" width="20.6" height="8.6" rx="1.7" />
+                      <path d="M74.5 5q4 2 0 4Z" />
+                    </svg>
+                    <div class="clock">
+                      <span id="date"></span>
+                      <div>9:41</div>
+                    </div>
+                    <div class="shortcut flash">
+                      <svg viewBox="0 0 24 24" fill="white">
+                        <path d="M7 2h10v3H7zm0 4h10l-2.3 5v9a2 2 0 0 1-2 2h-1.4a2 2 0 0 1-2-2v-9z" />
+                        <rect x="10.6" y="12" rx="1.4" width="2.8" height="5" fill="#444" />
+                      </svg>
+                    </div>
+                    <div class="shortcut camera">
+                      <svg viewBox="0 0 24 24" fill="white">
+                        <path
+                          fill-rule="evenodd"
+                          d="M2 8q0-2 2-2h3l2-2h6l2 2h3q2 0 2 2v10q0 2-2 2H4q-2 0-2-2zm10 0a4.8 4.8 0 1 0 .01 0M12 9.5a3.3 3.3 0 1 1-.01 0"
+                        />
+                      </svg>
+                    </div>
+                    <div class="home"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div id="ruler" aria-hidden="true"><span>5 см</span></div>
+      </section>
+    </main>
+    <dialog id="setup" aria-labelledby="setup-title">
+      <form id="settings">
+        <div class="title">
+          <h2 id="setup-title">Мой экран</h2>
+          <button class="close" type="button" aria-label="Закрыть"><i data-i="close"></i></button>
+        </div>
+        <div class="segments" id="modes" role="group" aria-label="Способ настройки">
+          <button type="button">По карте</button><button type="button">Устройство</button
+          ><button type="button">По PPI</button>
+        </div>
+        <section id="byCard">
+          <p>
+            Держите банковскую карту вертикально у экрана. Совместите боковые края карты с оранжевой рамкой.
+          </p>
+          <div class="sample">
+            <div id="card"><i data-i="chip"></i><span>53,98 мм</span></div>
+          </div>
+          <div class="slider">
+            <button type="button" id="smaller" aria-label="Уменьшить">−</button
+            ><input id="range" type="range" aria-label="Ширина карты" min="90" max="450" step="0.25" /><button
+              type="button"
+              id="larger"
+              aria-label="Увеличить"
+            >
+              +
+            </button>
+          </div>
+        </section>
+        <section id="byDevice" hidden>
+          <p>Выберите устройство, на котором открыт сайт. Установите обычный масштаб страницы (100%).</p>
+          <label>Ваше устройство<select id="device"></select></label>
+          <p id="profile"></p>
+        </section>
+        <section id="byPpi" hidden>
+          <p>
+            Укажите плотность пикселей экрана, на котором открыт сайт. Учитывается коэффициент пикселей
+            браузера.
+          </p>
+          <label
+            >Плотность экрана, PPI<input
+              type="number"
+              id="ppi"
+              inputmode="decimal"
+              min="30"
+              max="1200"
+              step="any"
+          /></label>
+          <label
+            >Разрешение по горизонтали, пикселей<input
+              type="number"
+              id="native"
+              inputmode="numeric"
+              min="200"
+              max="20000"
+          /></label>
+          <p>
+            При системном масштабировании укажите физическое разрешение дисплея. Иначе оставьте второе поле
+            пустым.
+          </p>
+        </section>
+        <button class="primary" type="submit">Применить</button>
+        <button type="button" class="reset" id="reset">Сбросить настройки</button>
+      </form>
+    </dialog>
+    <dialog id="guide" aria-labelledby="guide-title">
+      <div class="title">
+        <h2 id="guide-title">Как это работает</h2>
+        <button class="close" aria-label="Закрыть"><i data-i="close"></i></button>
+      </div>
+      <h3>Настройте экран</h3>
+      <p>
+        Браузер не всегда сообщает физический размер дисплея. Для точного масштаба 1:1 выберите своё
+        устройство или откалибруйте экран по карте. На большом экране можно сверить отрезок 5 см с линейкой.
+      </p>
+      <h3>Выберите iPhone</h3>
+      <p>
+        Сайт переводит размеры корпуса из миллиметров в пиксели с учётом плотности вашего дисплея (PPI) и
+        масштаба. Внешний вид телефона схематичен.
+      </p>
+      <p>
+        Если телефон не помещается, прокрутите область просмотра, поверните макет или разверните его. Кнопка
+        «Вписать» уменьшает изображение для обзора. Нажмите «К 1:1», чтобы вернуться к реальному размеру. При
+        переходе на другой монитор проверьте масштаб заново.
+      </p>
+      <a id="source" target="_blank" rel="noopener">Характеристики на сайте Apple</a>
+      <button class="primary" data-setup>Настроить масштаб</button>
+    </dialog>
+    <dialog id="linkbox">
+      <div class="title">
+        <h2>Ссылка на модель</h2>
+        <button class="close" aria-label="Закрыть"><i data-i="close"></i></button>
+      </div>
+      <input id="link" readonly aria-label="Ссылка" />
+    </dialog>
+    <div id="toast" role="status"></div>
+  </body>
+</html>
