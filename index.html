@@ -3,16 +3,17 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>iScale — iPhone в натуральную величину</title>
+    <title>iScale — iPhone и iPad в натуральную величину</title>
     <meta
       name="description"
-      content="Примерьте iPhone 15, 16, 17 и 18 Pro на экране в масштабе 1:1. Укажите PPI или настройте размер по банковской карте."
+      content="Примерьте iPhone или iPad на экране в масштабе 1:1. Укажите PPI или настройте размер по банковской карте."
     />
     <link rel="icon" href="logo.svg" />
-    <link rel="stylesheet" href="style.css?v=2" />
+    <link rel="stylesheet" href="style.css?v=3" />
     <link rel="preload" href="alpine.jpg" as="image" />
     <script src="screens.js?v=2" defer></script>
-    <script src="app.js?v=2" defer></script>
+    <script src="models.js?v=3" defer></script>
+    <script src="app.js?v=3" defer></script>
   </head>
   <body>
     <header>
@@ -31,24 +32,32 @@
           <i data-i="tune"></i><span>Мой экран<small id="mobilePpi"></small></span>
         </button>
       </div>
-      <aside id="panel" aria-label="Выбор iPhone">
+      <aside id="panel" aria-label="Выбор iPhone или iPad">
         <div class="choices">
           <div class="title">
-            <h1 id="name">iPhone 17 Pro</h1>
+            <div>
+              <h1 id="name">iPhone 17 Pro</h1>
+              <span id="release"></span>
+            </div>
             <button class="close" id="hide" aria-label="Закрыть"><i data-i="close"></i></button>
           </div>
-          <div class="field">
-            <div class="label">Серия</div>
-            <div id="series" class="segments" role="group" aria-label="Серия iPhone">
-              <button>15</button><button>16</button><button>17</button><button>18</button>
+          <div class="typeBar">
+            <div id="family" class="segments" role="group" aria-label="Устройство">
+              <button>iPhone</button><button>iPad</button>
             </div>
+            <button id="browse" title="Поиск по всем моделям" aria-label="Поиск по всем моделям">
+              <i data-i="search"></i>
+            </button>
           </div>
           <div class="field">
-            <div class="label">Модель</div>
-            <div id="variant" class="segments" role="group" aria-label="Модель iPhone">
-              <button>Базовая</button><button>Pro</button><button>Pro Max</button>
-            </div>
+            <label class="label" for="series">Серия</label>
+            <select id="series"></select>
             <div id="missing" hidden>Apple пока не опубликовала размеры базового iPhone 18.</div>
+          </div>
+          <div class="field" id="versionField">
+            <div class="label" id="versionLabel">Модель</div>
+            <div id="variant" class="segments" role="group" aria-labelledby="versionLabel"></div>
+            <select id="edition" aria-labelledby="versionLabel" hidden></select>
           </div>
           <dl>
             <div>
@@ -68,7 +77,7 @@
               <dd id="diagonal"></dd>
             </div>
             <div>
-              <dt><i data-i="weight"></i>Вес</dt>
+              <dt><i data-i="weight"></i><span id="weightTitle">Вес</span></dt>
               <dd id="weight"></dd>
             </div>
           </dl>
@@ -81,7 +90,7 @@
         </section>
       </aside>
       <div id="shade"></div>
-      <section class="canvas" aria-label="Размер iPhone на экране">
+      <section class="canvas" aria-label="Размер устройства на экране">
         <div class="tools">
           <button id="scale" data-setup>
             <i data-i="scale"></i><strong id="ratio"></strong><span id="status"></span>
@@ -96,13 +105,13 @@
             >
               <i data-i="ruler"></i>
             </button>
-            <button id="rotate" aria-label="Повернуть телефон" title="Повернуть телефон">
+            <button id="rotate" aria-label="Повернуть устройство" title="Повернуть устройство">
               <i data-i="rotate"></i>
             </button>
             <button id="expand" aria-label="Развернуть" title="Развернуть"><i data-i="expand"></i></button>
           </div>
         </div>
-        <div id="scroll" tabindex="0" aria-label="Просмотр телефона">
+        <div id="scroll" tabindex="0" aria-label="Просмотр устройства">
           <div class="surface">
             <div id="frame">
               <div class="dimension wide"><span id="horizontal"></span></div>
@@ -111,6 +120,7 @@
                 <b class="key action"></b><b class="key up"></b><b class="key minus"></b
                 ><b class="key power"></b><b class="key capture"></b>
                 <div class="glass">
+                  <b class="earpiece"></b><b class="touchID"></b>
                   <div class="wall">
                     <div class="island"></div>
                     <svg class="statusbar" viewBox="0 0 77 14" fill="white">
@@ -162,6 +172,21 @@
         <div id="ruler" aria-hidden="true"><span>5 см</span></div>
       </section>
     </main>
+    <dialog id="library" aria-labelledby="library-title">
+      <div class="title">
+        <h2 id="library-title">Все модели</h2>
+        <button class="close" aria-label="Закрыть"><i data-i="close"></i></button>
+      </div>
+      <input
+        type="search"
+        id="modelQuery"
+        aria-label="Поиск по названию или году"
+        placeholder="Название модели или год выпуска"
+        autocomplete="off"
+        spellcheck="false"
+      />
+      <div id="matches"></div>
+    </dialog>
     <dialog id="setup" aria-labelledby="setup-title">
       <form id="settings">
         <div class="title">
@@ -246,15 +271,15 @@
         выполняется на устройстве. Для точного масштаба 1:1 выберите своё устройство или откалибруйте экран по
         карте. На большом экране можно сверить отрезок 5 см с линейкой.
       </p>
-      <h3>Выберите iPhone</h3>
+      <h3>Выберите iPhone или iPad</h3>
       <p>
         Сайт переводит размеры корпуса из миллиметров в пиксели с учётом плотности вашего дисплея (PPI) и
-        масштаба. Внешний вид телефона схематичен.
+        масштаба. Внешний вид устройства схематичен.
       </p>
       <p>
-        Если телефон не помещается, прокрутите область просмотра, поверните макет или разверните его. Кнопка
-        «Вписать» уменьшает изображение для обзора. Нажмите «К 1:1», чтобы вернуться к реальному размеру. При
-        переходе на другой монитор проверьте масштаб заново.
+        Если устройство не помещается, перетащите макет мышью или пальцем. Его можно повернуть или развернуть
+        на весь экран. Кнопка «Вписать» уменьшает изображение для обзора. Нажмите «К 1:1», чтобы вернуться к
+        реальному размеру. При переходе на другой монитор проверьте масштаб заново.
       </p>
       <a id="source" target="_blank" rel="noopener">Характеристики на сайте Apple</a>
       <button class="primary" data-setup>Настроить масштаб</button>

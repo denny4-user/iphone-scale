@@ -1,6 +1,7 @@
 'use strict';
 const $ = (id) => document.getElementById(id);
 const icons = {
+  search: 'M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0M16 16l5 5',
   help: 'M12 17h.01M9 9a3 3 0 1 1 4.7 2.45C12.5 12.2 12 12.4 12 14 M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0',
   share: 'M12 15V2m-4 4 4-4 4 4M7 10H5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-2',
   width: 'M2 5v14M22 5v14M5 12h14M8 9l-3 3 3 3M16 9l3 3-3 3',
@@ -27,33 +28,101 @@ const icon = (name) =>
   '"/></svg>';
 document.querySelectorAll('[data-i]').forEach((i) => (i.innerHTML = icon(i.dataset.i)));
 
-// Body in mm, mass in grams, nominal diagonal, native panel pixels and Apple spec ID.
-const models = [
-  [15, 0, 71.6, 147.6, 7.8, 171, 6.1, 1179, 2556, 111831],
-  [15, 1, 70.6, 146.6, 8.25, 187, 6.1, 1179, 2556, 111829],
-  [15, 2, 76.7, 159.9, 8.25, 221, 6.7, 1290, 2796, 111828],
-  [16, 0, 71.6, 147.6, 7.8, 170, 6.1, 1179, 2556, 121029],
-  [16, 1, 71.5, 149.6, 8.25, 199, 6.3, 1206, 2622, 121031],
-  [16, 2, 77.6, 163, 8.25, 227, 6.9, 1320, 2868, 121032],
-  [17, 0, 71.5, 149.6, 7.95, 177, 6.3, 1206, 2622, 125089],
-  [17, 1, 71.9, 150, 8.75, 206, 6.3, 1206, 2622, 125090],
-  [17, 2, 78, 163.4, 8.75, 233, 6.9, 1320, 2868, 125091],
-  [18, 1, 71.9, 150, 8.75, 211, 6.3, 1206, 2622, 148590],
-  [18, 2, 78, 163.4, 8.75, 249, 6.9, 1320, 2868, 148591],
-].map(([gen, version, w, h, d, mass, inches, x, y, source]) => ({
-  gen,
-  version,
-  w,
-  h,
-  d,
-  mass,
-  inches,
-  x,
-  y,
-  source,
-  name: 'iPhone ' + gen + ['', ' Pro', ' Pro Max'][version],
-  slug: gen + ['', '-pro', '-pro-max'][version],
-}));
+const profilesByName = new Map(screenProfiles.map((p) => [p[1], p]));
+const originalNames = [
+  '15',
+  '15 Pro',
+  '15 Pro Max',
+  '16',
+  '16 Pro',
+  '16 Pro Max',
+  '17',
+  '17 Pro',
+  '17 Pro Max',
+  '18 Pro',
+  '18 Pro Max',
+].map((n) => 'iPhone ' + n);
+const models = modelSpecs.map(([profileName, slug, year, w, h, d, mass, inches, source, shape]) => {
+  const [family, , px, py, ppi] = profilesByName.get(profileName);
+  const pad = family === 'iPad';
+  const [x, y] = shape === 'open' ? [py, px] : [px, py];
+  let name = profileName,
+    series,
+    edition;
+  if (pad) {
+    series = profileName.match(/^iPad(?: Pro| Air| mini)?/)[0];
+    name = name.replace(/\s\((\d)\)$/, ' · $1-е пок.');
+    edition = name.slice(series.length).trim() + ' · ' + year;
+  } else if (slug.startsWith('duo')) {
+    name = series = 'iPhone Duo';
+    edition = shape === 'open' ? 'Раскрыт' : 'Сложен';
+  } else if (slug === 'original') {
+    name = series = 'iPhone (2007)';
+    edition = 'Оригинал';
+  } else if (slug.startsWith('se-')) {
+    series = 'iPhone SE';
+    edition = String(year);
+  } else if (/^x/.test(slug)) {
+    series = 'iPhone X';
+    edition = name.slice(7);
+  } else {
+    const generation = name.match(/^iPhone (6s|4s|\d+|Air)/)[1];
+    series = 'iPhone ' + generation;
+    edition = name.slice(series.length).trim() || 'База';
+  }
+  return { name, slug, year, w, h, d, mass, inches, source, shape, pad, family, series, edition, x, y, ppi };
+});
+const findModel = (slug) => models.find((m) => m.slug === slug);
+const previousModel = { iPhone: '17-pro', iPad: 'ipad-pro-11-m5' };
+const seriesNames = {
+  iPhone: [
+    '18',
+    'Duo',
+    '17',
+    'Air',
+    '16',
+    '15',
+    '14',
+    '13',
+    '12',
+    '11',
+    'X',
+    'SE',
+    '8',
+    '7',
+    '6s',
+    '6',
+    '5',
+    '4s',
+    '4',
+    '3',
+    '(2007)',
+  ].map((n) => 'iPhone ' + n),
+  iPad: ['iPad Pro', 'iPad Air', 'iPad mini', 'iPad'],
+};
+const editionOrder = [
+  'mini',
+  'База',
+  'e',
+  'Plus',
+  'Pro',
+  'Pro Max',
+  'Сложен',
+  'Раскрыт',
+  'X',
+  'XR',
+  'XS',
+  'XS Max',
+  'c',
+  's',
+  'G',
+  'GS',
+];
+function seriesModels(series) {
+  const rows = models.filter((m) => m.series === series);
+  if (rows[0]?.pad || series === 'iPhone SE') return rows;
+  return rows.sort((a, b) => editionOrder.indexOf(a.edition) - editionOrder.indexOf(b.edition));
+}
 const devices = screenProfiles.map(([group, name, x, y, ppi, hints]) => ({
   group,
   name,
@@ -141,7 +210,7 @@ function getCalibration() {
     const stored = JSON.parse(localStorage.getItem(screenID()));
     if (stored?.mode === 'device') {
       // Versions before the searchable catalog saved one of 12 numeric indices.
-      const previous = stored.device === 11 ? 'MacBook Air 13,6″' : models[stored.device]?.name;
+      const previous = stored.device === 11 ? 'MacBook Air 13,6″' : originalNames[stored.device];
       const device = byName(stored.name ?? previous);
       if (device >= 0) return { ...stored, device, ppi: devices[device].ppi };
     } else if (['ppi', 'card'].includes(stored?.mode) && stored.ppi > 0 && Number.isFinite(stored.ppi)) {
@@ -215,7 +284,7 @@ function setCalibration(c) {
 }
 let currentScreen = screenID(),
   calibration = getCalibration();
-let model = models.find((m) => m.slug === location.hash.slice(1)) || models[7];
+let model = models.find((m) => m.slug === location.hash.slice(1)) || findModel('17-pro');
 let rotated = false,
   lines = true,
   focus = false,
@@ -232,15 +301,19 @@ function render() {
   $('width').textContent = mm(m.w);
   $('height').textContent = mm(m.h);
   $('depth').textContent = mm(m.d);
-  $('weight').textContent = m.mass + ' г';
+  $('weight').textContent = fmt(m.mass) + ' г';
   $('diagonal').textContent = fmt(m.inches) + '″';
   $('source').href = 'https://support.apple.com/en-us/' + m.source;
-  $('variant').firstElementChild.disabled = m.gen === 18;
-  $('missing').hidden = m.gen !== 18;
-  pressed('series', m.gen - 15);
-  pressed('variant', m.version);
-  $('phone').classList.toggle('silver', m.gen < 17 || !m.version);
-  document.querySelector('.capture').hidden = m.gen === 15;
+
+  drawPicker(m);
+  $('phone').className = [
+    m.shape === 'island' ? 'pill' : m.shape,
+    m.pad ? 'pad' : '',
+    /^(17|18)-pro/.test(m.slug) ? '' : 'silver',
+  ].join(' ');
+  document.querySelector('.capture').hidden = !/^(16|17|18)(-|$)|^air$/.test(m.slug);
+  document.title = m.name + ' — iScale';
+  $('current').textContent = m.series === 'iPhone Duo' ? m.name + ' · ' + m.edition : m.name;
   const c = calibration,
     guess = c.mode === 'guess',
     auto = c.mode === 'auto';
@@ -309,9 +382,10 @@ function layout() {
   const values = {
     w,
     h,
-    sw: (m.x / 460) * 25.4 * k,
-    sh: (m.y / 460) * 25.4 * k,
-    round: Math.min(13.2, m.w * 0.185) * k,
+    sw: (m.x / m.ppi) * 25.4 * k,
+    sh: (m.y / m.ppi) * 25.4 * k,
+    round: (m.pad ? 10 : m.shape === 'classic' ? Math.min(10, m.w * 0.14) : Math.min(13.2, m.w * 0.185)) * k,
+    unit: k,
     five: 50 * k,
   };
   for (const [key, val] of Object.entries(values)) canvas.style.setProperty('--' + key, px(val));
@@ -334,17 +408,166 @@ function layout() {
   canvas.style.setProperty('--space-x', px(spaceX));
   scroller.scrollLeft = Math.max(0, (scroller.scrollWidth - scroller.clientWidth) / 2);
   scroller.scrollTop = 0;
+  scroller.classList.toggle(
+    'pannable',
+    scroller.scrollWidth > scroller.clientWidth || scroller.scrollHeight > scroller.clientHeight,
+  );
 }
-function selectModel(gen, version) {
-  model = models.find((m) => m.gen === gen && m.version === version) || models.find((m) => m.gen === gen);
+// Larger iPads can extend beyond both axes. Preserve native touch scrolling.
+let drag;
+scroller.addEventListener('pointerdown', (e) => {
+  if (e.pointerType !== 'mouse' || e.button !== 0 || !scroller.classList.contains('pannable')) return;
+  scroller.setPointerCapture(e.pointerId);
+  drag = { id: e.pointerId, x: e.clientX, y: e.clientY, left: scroller.scrollLeft, top: scroller.scrollTop };
+  scroller.classList.add('panning');
+});
+scroller.addEventListener('pointermove', (e) => {
+  if (drag?.id !== e.pointerId) return;
+  scroller.scrollLeft = drag.left + drag.x - e.clientX;
+  scroller.scrollTop = drag.top + drag.y - e.clientY;
+});
+scroller.addEventListener('lostpointercapture', () => {
+  drag = null;
+  scroller.classList.remove('panning');
+});
+
+function selectModel(next) {
+  if (!next) return;
+  model = next;
   history.replaceState(null, '', '#' + model.slug);
   render();
 }
 function group(id, action) {
   Array.from($(id).children).forEach((button, i) => (button.onclick = () => action(i)));
 }
-group('series', (i) => selectModel(i + 15, model.version));
-group('variant', (i) => selectModel(model.gen, i));
+function drawPicker(m) {
+  previousModel[m.family] = m.slug;
+  pressed('family', m.pad ? 1 : 0);
+  if ($('series').dataset.family !== m.family) {
+    $('series').replaceChildren(
+      ...seriesNames[m.family].map((s) => new Option(s === 'iPhone 3' ? 'iPhone 3G / 3GS' : s, s)),
+    );
+    $('series').dataset.family = m.family;
+  }
+  $('series').value = m.series;
+  const variants = seriesModels(m.series);
+  const multiple = variants.length > 1;
+  $('versionField').hidden = !multiple;
+  $('versionLabel').textContent =
+    m.series === 'iPhone Duo'
+      ? 'Положение'
+      : m.pad
+        ? 'Модель и год выпуска'
+        : m.series === 'iPhone SE'
+          ? 'Год выпуска'
+          : 'Модель';
+  $('variant').hidden = m.pad;
+  $('edition').hidden = !m.pad;
+  if (m.pad) {
+    $('edition').replaceChildren(...variants.map((v) => new Option(v.edition, v.slug)));
+    $('edition').value = m.slug;
+  } else if (multiple && $('variant').dataset.series !== m.series) {
+    $('variant').dataset.series = m.series;
+    $('variant').replaceChildren(
+      ...variants.map((v) => {
+        const btn = document.createElement('button');
+        btn.textContent = ['c', 's', 'e', 'G', 'GS'].includes(v.edition) ? v.name.slice(7) : v.edition;
+        btn.setAttribute('aria-label', v.series === 'iPhone Duo' ? v.edition : v.name);
+        btn.onclick = () => selectModel(v);
+        return btn;
+      }),
+    );
+  }
+  pressed('variant', variants.indexOf(m));
+  $('missing').hidden = m.series !== 'iPhone 18';
+  $('name').classList.toggle('long', m.name.length > 17);
+  $('weightTitle').textContent = m.pad ? 'Вес (Wi-Fi)' : 'Вес';
+  $('release').textContent = m.year + ' г.';
+}
+group('family', (i) => selectModel(findModel(previousModel[i ? 'iPad' : 'iPhone'])));
+$('series').onchange = () => {
+  const variants = seriesModels($('series').value);
+  selectModel(
+    variants.find((v) => v.edition === model.edition) ||
+      variants.find((v) => v.edition === 'База') ||
+      variants[0],
+  );
+};
+$('edition').onchange = () => selectModel(findModel($('edition').value));
+const queryText = (s) =>
+  s
+    .toLowerCase()
+    .replace(/айфон/g, 'iphone')
+    .replace(/айп[аэе]д/g, 'ipad')
+    .replace(/про/g, 'pro')
+    .replace(/мини/g, 'mini')
+    .replace(/макс/g, 'max')
+    .replace(/плюс/g, 'plus')
+    .replace(/эйр/g, 'air')
+    .replace(/(\d)[,.](\d)/g, '$1$2');
+function searchModels() {
+  const parts = queryText($('modelQuery').value).split(/\s+/).map(normalize).filter(Boolean);
+  const score = (m) => {
+    const alias =
+      {
+        original: 'первый 2g iphone1',
+        'ipad-a16': 'ipad 11',
+        'ipad-mini-a20-pro': 'ipad mini 8',
+        'ipad-mini-a17-pro': 'ipad mini 7',
+        'se-2022': 'se3',
+        'se-2020': 'se2',
+        'se-2016': 'se1',
+      }[m.slug] || '';
+    const title = normalize(queryText(m.name));
+    const alt = normalize(queryText(alias));
+    const key = parts.join('');
+    if (!key) return m.family === model.family ? 1 : 0;
+    if (title === key || alt === key) return 4;
+    const search = normalize(queryText([m.name, m.slug, alias].join(' ')));
+    const found = parts.every((q) =>
+      /^\d+$/.test(q) ? q === String(m.year) || search.match(/\d+/g)?.includes(q) : search.includes(q),
+    );
+    if (!found) return -1;
+    return title.startsWith(key) ? 3 : title.includes(key) ? 2 : 1;
+  };
+  const result = models
+    .map((m) => ({ m, score: score(m) }))
+    .filter((r) => r.score >= 0)
+    .sort((a, b) => b.score - a.score || b.m.year - a.m.year)
+    .map((r) => r.m);
+  const list = $('matches');
+  list.replaceChildren(
+    ...result.map((m) => {
+      const button = document.createElement('button');
+      const title = document.createElement('strong');
+      const size = document.createElement('span');
+      const year = document.createElement('span');
+      title.textContent = m.name + (m.series === 'iPhone Duo' ? ' · ' + m.edition : '');
+      size.textContent = fmt(m.w) + ' × ' + fmt(m.h) + ' мм';
+      year.textContent = m.year;
+      button.append(title, size, year);
+      button.setAttribute('aria-pressed', String(m === model));
+      button.onclick = () => {
+        $('library').close();
+        selectModel(m);
+        if (mobile.matches) picker(false);
+      };
+      return button;
+    }),
+  );
+  if (!result.length) list.textContent = 'Моделей не найдено. Попробуйте другое название или год.';
+  list.scrollTop = 0;
+}
+$('modelQuery').oninput = searchModels;
+$('modelQuery').onkeydown = (e) => {
+  if (e.key === 'Enter') $('matches').querySelector('button')?.click();
+};
+$('browse').onclick = () => {
+  $('modelQuery').value = '';
+  searchModels();
+  $('library').showModal();
+  $('modelQuery').focus();
+};
 $('fit').onclick = () => {
   fit = !fit;
   layout();

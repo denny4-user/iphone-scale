@@ -193,14 +193,6 @@ h1 {
     0 0 0 1px #00000005;
   font-weight: 650;
 }
-#series button {
-  font-size: 1.02rem;
-}
-#series button[aria-pressed='true'] {
-  background: var(--accent);
-  box-shadow: 0 2px 4px #dc491029;
-  color: white;
-}
 #missing {
   font-size: 0.85rem;
   line-height: 1.45;
@@ -1060,4 +1052,306 @@ select {
 #profile {
   font-size: 0.9rem;
   margin-top: 7px;
+}
+/* Model catalog */
+.choices {
+  padding-block: clamp(20px, 3.8vh, 38px) 25px;
+}
+.choices h1.long {
+  font-size: clamp(1.32rem, 1.8vw, 1.55rem);
+}
+#release {
+  display: block;
+  margin-top: 5px;
+  font-size: 0.88rem;
+  color: var(--muted);
+}
+.typeBar {
+  display: flex;
+  gap: 10px;
+  margin-top: 21px;
+}
+#family {
+  flex: 1;
+}
+#family button[aria-pressed='true'] {
+  background: var(--accent);
+  box-shadow: 0 2px 4px #dc491029;
+  color: white;
+}
+#browse {
+  width: 46px;
+  border-radius: 12px;
+  border: 1px solid #dedfe2;
+}
+#browse:hover {
+  background: #fff3ec;
+  color: #c54412;
+}
+.choices .field,
+.choices .field + .field {
+  margin-top: 19px;
+}
+.choices .label {
+  margin: 0 0 8px;
+}
+.choices select {
+  font-size: 0.96rem;
+  margin: 0;
+  height: 45px;
+  padding-block: 9px;
+}
+#variant button {
+  font-size: 0.9rem;
+}
+#variant button:nth-child(4) {
+  flex: 1.2;
+}
+.choices dl {
+  margin-top: 25px;
+  padding-top: 24px;
+  gap: clamp(15px, 2.1vh, 23px);
+}
+#current {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#choose {
+  min-width: 0;
+  margin-right: 10px;
+}
+#library {
+  width: min(480px, calc(100vw - 20px));
+  overflow: hidden;
+}
+#library[open] {
+  display: flex;
+  flex-direction: column;
+}
+#library #modelQuery {
+  margin: 18px 0 12px;
+  flex: none;
+}
+#matches {
+  height: min(53dvh, 520px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  color: var(--muted);
+  line-height: 1.5;
+}
+#matches button {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-rows: auto auto;
+  gap: 3px 8px;
+  padding: 12px;
+  text-align: left;
+  border-bottom: 1px solid var(--line);
+  white-space: normal;
+  border-radius: 10px;
+  color: var(--ink);
+}
+#matches button span {
+  font-size: 0.855rem;
+  color: var(--muted);
+}
+#matches button span:last-child {
+  grid-column: 2;
+  grid-row: 1/3;
+}
+#matches button[aria-pressed='true'] {
+  background: #fff0e8;
+  color: #c5420d;
+}
+#matches button:hover {
+  background: #f2f2f4;
+}
+#matches button:focus-visible {
+  outline-offset: -3px;
+}
+@media (min-width: 821px) and (max-height: 850px) {
+  .choices {
+    padding-block: 18px;
+  }
+  .choices .field,
+  .choices .field + .field,
+  .typeBar {
+    margin-top: 13px;
+  }
+  .choices .segments button {
+    height: 34px;
+  }
+  .choices select {
+    height: 41px;
+  }
+  .choices dl {
+    margin-top: 18px;
+    padding-top: 18px;
+    gap: 13px;
+  }
+  .choices .label {
+    margin-bottom: 6px;
+  }
+  .screen-info {
+    padding-block: 16px;
+  }
+  #info {
+    margin: 7px 0 12px;
+  }
+}
+@media (max-width: 820px) {
+  .choices {
+    padding-bottom: max(24px, env(safe-area-inset-bottom));
+  }
+  #choose {
+    font-size: 1.02rem;
+  }
+  #hide {
+    margin-left: 8px;
+  }
+}
+@media (max-width: 380px) {
+  #variant button {
+    font-size: 0.8rem;
+  }
+  #choose {
+    font-size: 0.95rem;
+  }
+}
+/* Different front panels, all bounded by the physical footprint. */
+#phone.pad .glass,
+#phone.open .glass {
+  inset: calc(0.8 * var(--unit));
+  border-radius: calc(var(--round) - 0.8 * var(--unit));
+}
+#phone.pad .shortcut,
+#phone.pad .key,
+#phone.pad .island,
+#phone.open .key,
+#phone.classic .island,
+#phone.classic .home,
+#phone.legacyPad .home {
+  display: none;
+}
+#phone.notch .island {
+  top: -1px;
+  width: 43%;
+  height: 4.7%;
+  border-radius: 0 0 5cqw 5cqw;
+}
+#phone.notch .statusbar {
+  right: 6%;
+  width: 17%;
+}
+#phone.pad .statusbar,
+#phone.open .statusbar {
+  width: 11%;
+  right: 3.3%;
+  top: 2.4%;
+}
+#phone.pad .clock span,
+#phone.open .clock span {
+  font-size: 2.7cqw;
+}
+#phone.pad .clock > div,
+#phone.open .clock > div {
+  font-size: 12cqw;
+}
+#phone.pad .clock,
+#phone.open .clock {
+  top: 8%;
+}
+#phone.pad .home,
+#phone.open .home {
+  width: 27%;
+  height: 0.45%;
+}
+#phone.tablet .wall {
+  border-radius: calc(4 * var(--unit));
+}
+#phone.legacyPad .wall,
+#phone.classic .wall {
+  border-radius: 0;
+}
+#phone.classic .shortcut {
+  width: 11%;
+}
+#phone.classic .statusbar,
+#phone.legacyPad .statusbar {
+  top: 2%;
+  right: 3%;
+}
+#phone.open .island,
+#phone.closed .island {
+  width: calc(4 * var(--unit));
+  height: calc(4 * var(--unit));
+  border-radius: 50%;
+}
+#phone.open .island {
+  left: 3%;
+  top: 3%;
+}
+#phone.open .island:after,
+#phone.closed .island:after {
+  right: 24%;
+}
+#phone.open .wall:after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent 48%, #0001 49.9%, #fff1 50.1%, transparent 52%);
+}
+#phone.open .shortcut {
+  width: 7%;
+}
+#phone.open .wall {
+  border-radius: calc(7 * var(--unit));
+}
+.earpiece,
+.touchID {
+  display: none;
+  position: absolute;
+}
+.classic .touchID,
+.legacyPad .touchID {
+  display: block;
+  width: calc(10 * var(--unit));
+  height: calc(10 * var(--unit));
+  bottom: calc((var(--h) - var(--sh)) / 4 - 5.85 * var(--unit));
+  border-radius: 50%;
+  background: #131313;
+  box-shadow: inset 0 0 0 max(1px, calc(0.36 * var(--unit))) #626262;
+}
+.classic .earpiece,
+.pad .earpiece {
+  display: block;
+  width: calc(10 * var(--unit));
+  height: calc(1.3 * var(--unit));
+  top: calc((var(--h) - var(--sh)) / 4 - 1.5 * var(--unit));
+  border-radius: 100px;
+  background: #232324;
+}
+.pad .earpiece {
+  width: calc(2 * var(--unit));
+  height: calc(2 * var(--unit));
+  background: #182134;
+  border-radius: 50%;
+}
+#variant:has(button:nth-child(5)) button {
+  font-size: 0.81rem;
+}
+#variant:has(button:nth-child(5)) button:nth-child(5) {
+  flex: 1.55;
+}
+#variant:has(button:nth-child(5)) button:nth-child(4) {
+  flex: 0.85;
+}
+
+#scroll.pannable {
+  cursor: grab;
+  user-select: none;
+}
+#scroll.panning {
+  cursor: grabbing;
 }
